@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: transferencias
+  r2dbc:
+    url: r2dbc:h2:mem:///altavista?options=DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000
+    pool:
+      max-size: 20
+  sql:
+    init:
+      mode: always
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      accept-float-as-int: false
+  webflux:
+    problemdetails:
+      enabled: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  crypto:
+    key: ${DOCUMENT_ENCRYPTION_KEY}
+  extracto:
+    limite-maximo: 500
+    dias-maximos: 31
