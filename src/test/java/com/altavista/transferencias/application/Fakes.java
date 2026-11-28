@@ -4,16 +4,23 @@ import com.altavista.transferencias.application.port.out.CifradorDocumentos;
 import com.altavista.transferencias.application.port.out.CuentaRepositorio;
 import com.altavista.transferencias.application.port.out.EjecutorTransaccional;
 import com.altavista.transferencias.application.port.out.MovimientoRepositorio;
+import com.altavista.transferencias.application.port.out.OrdenRipiRepositorio;
+import com.altavista.transferencias.application.port.out.RipiCliente;
 import com.altavista.transferencias.application.port.out.TransferenciaRepositorio;
 import com.altavista.transferencias.domain.model.Concepto;
 import com.altavista.transferencias.domain.model.Cuenta;
 import com.altavista.transferencias.domain.model.CursorExtracto;
 import com.altavista.transferencias.domain.model.EstadoCuenta;
+import com.altavista.transferencias.domain.model.EstadoTransferencia;
 import com.altavista.transferencias.domain.model.Movimiento;
+import com.altavista.transferencias.domain.model.OrdenPendiente;
+import com.altavista.transferencias.domain.model.OrdenRipi;
+import com.altavista.transferencias.domain.model.RespuestaRipi;
 import com.altavista.transferencias.domain.model.TipoCuenta;
 import com.altavista.transferencias.domain.model.TipoMovimiento;
 import com.altavista.transferencias.domain.model.Transferencia;
 
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -117,6 +124,17 @@ final class Fakes {
         }
 
         @Override
+        public Mono<Void> actualizarEstado(UUID id, EstadoTransferencia estado) {
+            return Mono.fromRunnable(() -> {
+                Transferencia t = porId.get(id);
+                porId.put(id, new Transferencia(t.id(), t.referencia(), t.idempotencyKey(), t.cliente(),
+                        t.cuentaOrigen(), t.entidadDestino(), t.cuentaDestino(), t.tipoDocumento(),
+                        t.documentoCifrado(), t.valor(), t.gmf(), t.debitoTotal(), estado, t.codigoRechazo(),
+                        t.fechaHora()));
+            });
+        }
+
+        @Override
         public Mono<Transferencia> buscarPorId(UUID id) {
             return Mono.defer(() -> Mono.justOrEmpty(porId.get(id)));
         }
@@ -125,6 +143,64 @@ final class Fakes {
         public Mono<Transferencia> buscarPorIdempotencyKey(UUID key) {
             return Mono.defer(() -> Mono.justOrEmpty(
                     porId.values().stream().filter(t -> t.idempotencyKey().equals(key)).findFirst()));
+        }
+    }
+
+    static final class OrdenesEnMemoria implements OrdenRipiRepositorio {
+        record Fila(Estado estado, int intentos, Instant proximo) {
+        }
+
+        final Map<UUID, Fila> datos = new HashMap<>();
+
+        @Override
+        public Mono<Void> encolar(UUID id, Instant ahora) {
+            return Mono.fromRunnable(() -> datos.put(id, new Fila(Estado.PENDIENTE, 0, ahora)));
+        }
+
+        @Override
+        public Flux<OrdenPendiente> reclamarVencidas(Instant ahora, Instant arrendadaHasta, int limite) {
+            return Flux.defer(() -> {
+                List<OrdenPendiente> vencidas = datos.entrySet().stream()
+                        .filter(e -> e.getValue().estado() == Estado.PENDIENTE && !e.getValue().proximo().isAfter(ahora))
+                        .limit(limite)
+                        .map(e -> new OrdenPendiente(e.getKey(), e.getValue().intentos()))
+                        .toList();
+                vencidas.forEach(o -> datos.put(o.transferenciaId(),
+                        new Fila(Estado.PENDIENTE, o.intentos(), arrendadaHasta)));
+                return Flux.fromIterable(vencidas);
+            });
+        }
+
+        @Override
+        public Mono<Void> reprogramar(UUID id, int intentos, Instant proximo) {
+            return Mono.fromRunnable(() -> datos.put(id, new Fila(Estado.PENDIENTE, intentos, proximo)));
+        }
+
+        @Override
+        public Mono<Void> cerrar(UUID id, Estado estado) {
+            return Mono.fromRunnable(() -> {
+                Fila f = datos.get(id);
+                datos.put(id, new Fila(estado, f.intentos(), f.proximo()));
+            });
+        }
+    }
+
+    /** Responde en orden con lo programado y registra cada orden recibida. */
+    static final class RipiFalso implements RipiCliente {
+        final List<OrdenRipi> recibidas = new ArrayList<>();
+        private final java.util.ArrayDeque<Supplier<Mono<RespuestaRipi>>> respuestas = new java.util.ArrayDeque<>();
+
+        RipiFalso responde(Supplier<Mono<RespuestaRipi>> respuesta) {
+            respuestas.add(respuesta);
+            return this;
+        }
+
+        @Override
+        public Mono<RespuestaRipi> enviar(OrdenRipi orden) {
+            return Mono.defer(() -> {
+                recibidas.add(orden);
+                return respuestas.removeFirst().get();
+            });
         }
     }
 

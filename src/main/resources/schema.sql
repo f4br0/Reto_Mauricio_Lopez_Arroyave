@@ -39,3 +39,12 @@ CREATE TABLE transferencia (
     codigo_rechazo    VARCHAR(30),
     fecha_hora        TIMESTAMP(3) WITH TIME ZONE NOT NULL
 );
+
+CREATE TABLE orden_ripi (
+    transferencia_id UUID PRIMARY KEY,
+    estado           VARCHAR(10) NOT NULL,
+    intentos         INT         NOT NULL,
+    proximo_intento  TIMESTAMP(3) WITH TIME ZONE NOT NULL
+);
+-- El despachador solo busca pendientes vencidas.
+CREATE INDEX idx_orden_estado_proximo ON orden_ripi (estado, proximo_intento);

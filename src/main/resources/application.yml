@@ -24,3 +24,20 @@ app:
   extracto:
     limite-maximo: 500
     dias-maximos: 31
+  ripi:
+    base-url: ${RIPI_BASE_URL:http://localhost:9090}
+    timeout: 10s
+    despachador:
+      habilitado: true
+      intervalo: 1s
+      reintentos: 5
+      backoff-base: 2s
+      espera-no-disponible: 30s
+      arrendamiento: 60s
+      lote: 20
+      concurrencia: 4
+    breaker:
+      ventana: 10
+      minimo-llamadas: 5
+      umbral-fallos: 50
+      espera-abierto: 30s

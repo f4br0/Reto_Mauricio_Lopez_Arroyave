@@ -9,8 +9,10 @@ Requiere JDK 21 (si tu `java` por defecto es otro, define `JAVA_HOME`). Gradle v
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Amazon Corretto\jdk21.0.11_10"   # solo si hace falta
 .\gradlew.bat bootRun        # levanta en http://localhost:8080 con las 6 cuentas y 14 movimientos de la sección 4.1
-.\gradlew.bat test           # pruebas unitarias + integración (41 pruebas)
+.\gradlew.bat test           # pruebas unitarias + integración (57 pruebas)
 ```
+
+Parte 2 (RIPI): las transferencias a otra entidad se envían en segundo plano a `RIPI_BASE_URL` (por defecto `http://localhost:9090`). No hay mock ejecutable: en `bootRun` esas órdenes reintentan y quedan EN_PROCESO; el mock (MockWebServer) vive solo en las pruebas.
 
 Variables de entorno (en `bootRun` y `test` tienen un valor solo de desarrollo si no las defines):
 

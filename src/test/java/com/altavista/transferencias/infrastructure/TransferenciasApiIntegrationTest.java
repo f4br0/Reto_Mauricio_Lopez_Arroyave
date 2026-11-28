@@ -36,7 +36,7 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.ripi.despachador.habilitado=false")
 @AutoConfigureWebTestClient
 class TransferenciasApiIntegrationTest {
 
@@ -48,6 +48,7 @@ class TransferenciasApiIntegrationTest {
 
     @BeforeEach
     void recargarDatosIniciales() {
+        db.sql("delete from orden_ripi").fetch().rowsUpdated().block();
         db.sql("delete from transferencia").fetch().rowsUpdated().block();
         db.sql("delete from movimiento").fetch().rowsUpdated().block();
         db.sql("delete from cuenta").fetch().rowsUpdated().block();

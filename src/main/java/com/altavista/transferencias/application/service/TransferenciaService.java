@@ -5,6 +5,7 @@ import com.altavista.transferencias.application.port.out.CifradorDocumentos;
 import com.altavista.transferencias.application.port.out.CuentaRepositorio;
 import com.altavista.transferencias.application.port.out.EjecutorTransaccional;
 import com.altavista.transferencias.application.port.out.MovimientoRepositorio;
+import com.altavista.transferencias.application.port.out.OrdenRipiRepositorio;
 import com.altavista.transferencias.application.port.out.TransferenciaRepositorio;
 import com.altavista.transferencias.domain.exception.AccesoDenegadoException;
 import com.altavista.transferencias.domain.exception.ConflictoIdempotenciaException;
@@ -37,16 +38,18 @@ public class TransferenciaService implements TransferirUseCase {
     private final CuentaRepositorio cuentas;
     private final MovimientoRepositorio movimientos;
     private final TransferenciaRepositorio transferencias;
+    private final OrdenRipiRepositorio ordenes;
     private final CifradorDocumentos cifrador;
     private final EjecutorTransaccional transaccion;
     private final Clock reloj;
 
     public TransferenciaService(CuentaRepositorio cuentas, MovimientoRepositorio movimientos,
-                                TransferenciaRepositorio transferencias, CifradorDocumentos cifrador,
-                                EjecutorTransaccional transaccion, Clock reloj) {
+                                TransferenciaRepositorio transferencias, OrdenRipiRepositorio ordenes,
+                                CifradorDocumentos cifrador, EjecutorTransaccional transaccion, Clock reloj) {
         this.cuentas = cuentas;
         this.movimientos = movimientos;
         this.transferencias = transferencias;
+        this.ordenes = ordenes;
         this.cifrador = cifrador;
         this.transaccion = transaccion;
         this.reloj = reloj;
@@ -140,6 +143,7 @@ public class TransferenciaService implements TransferirUseCase {
         EstadoTransferencia estado = interna ? EstadoTransferencia.APLICADA : EstadoTransferencia.EN_PROCESO;
         Transferencia t = nueva(c, id, ahora, gmf, debitoTotal, estado, null);
         return escritura.then(Mono.defer(() -> transferencias.guardar(t)))
+                .then(Mono.defer(() -> interna ? Mono.<Void>empty() : ordenes.encolar(id, ahora)))
                 .thenReturn(new ResultadoTransferencia(t, false));
     }
 

@@ -7,6 +7,7 @@ import com.altavista.transferencias.application.port.out.CifradorDocumentos;
 import com.altavista.transferencias.application.port.out.CuentaRepositorio;
 import com.altavista.transferencias.application.port.out.EjecutorTransaccional;
 import com.altavista.transferencias.application.port.out.MovimientoRepositorio;
+import com.altavista.transferencias.application.port.out.OrdenRipiRepositorio;
 import com.altavista.transferencias.application.port.out.TransferenciaRepositorio;
 import com.altavista.transferencias.application.service.ConsultaTransferenciaService;
 import com.altavista.transferencias.application.service.ExtractoService;
@@ -34,9 +35,9 @@ class ApplicationConfig {
 
     @Bean
     TransferirUseCase transferirUseCase(CuentaRepositorio cuentas, MovimientoRepositorio movimientos,
-                                        TransferenciaRepositorio transferencias, CifradorDocumentos cifrador,
-                                        EjecutorTransaccional transaccion, Clock reloj) {
-        return new TransferenciaService(cuentas, movimientos, transferencias, cifrador, transaccion, reloj);
+                                        TransferenciaRepositorio transferencias, OrdenRipiRepositorio ordenes,
+                                        CifradorDocumentos cifrador, EjecutorTransaccional transaccion, Clock reloj) {
+        return new TransferenciaService(cuentas, movimientos, transferencias, ordenes, cifrador, transaccion, reloj);
     }
 
     @Bean

@@ -57,6 +57,15 @@ class TransferenciaR2dbcAdapter implements TransferenciaRepositorio {
     }
 
     @Override
+    public Mono<Void> actualizarEstado(UUID id, EstadoTransferencia estado) {
+        return db.sql("UPDATE transferencia SET estado = :estado WHERE id = :id")
+                .bind("estado", estado.name())
+                .bind("id", id)
+                .fetch().rowsUpdated()
+                .then();
+    }
+
+    @Override
     public Mono<Transferencia> buscarPorId(UUID id) {
         return db.sql(SELECT + "id = :id").bind("id", id).map(TransferenciaR2dbcAdapter::aDominio).one();
     }

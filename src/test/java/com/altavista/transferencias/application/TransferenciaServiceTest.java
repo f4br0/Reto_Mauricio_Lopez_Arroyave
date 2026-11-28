@@ -34,8 +34,9 @@ class TransferenciaServiceTest {
         cuentas = new Fakes.CuentasEnMemoria();
         movimientos = new Fakes.MovimientosEnMemoria();
         transferencias = new Fakes.TransferenciasEnMemoria();
-        servicio = new TransferenciaService(cuentas, movimientos, transferencias, new Fakes.CifradorFalso(),
-                Fakes.SIN_TRANSACCION, Clock.fixed(Instant.parse("2026-11-19T15:00:00.123456Z"), ZoneOffset.UTC));
+        servicio = new TransferenciaService(cuentas, movimientos, transferencias, new Fakes.OrdenesEnMemoria(),
+                new Fakes.CifradorFalso(), Fakes.SIN_TRANSACCION,
+                Clock.fixed(Instant.parse("2026-11-19T15:00:00.123456Z"), ZoneOffset.UTC));
     }
 
     private ResultadoTransferencia transferir(ComandoTransferir comando) {

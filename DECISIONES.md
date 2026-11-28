@@ -174,7 +174,28 @@ Inicio: 11:05 · Fin de la Parte 1: 12:40 · Fin: pendiente (Partes 2 y 3 sin in
 - **Consecuencias y trade-offs:** H2 no replica el comportamiento de bloqueos de PostgreSQL; sin prueba de carga todavía (Parte 3).
 - **Dónde se ve:** `src/test`.
 
+### D-19 Integración RIPI asíncrona con outbox
+- **Decisión:** el POST responde 202 EN_PROCESO; el débito y el encolado en `orden_ripi` van en la misma transacción. Un despachador en segundo plano envía a RIPI (entrega al-menos-una-vez).
+- **Alternativa descartada:** llamar a RIPI dentro del POST (latencia p99 de 6,5 s y riesgo de perder el estado si el proceso cae).
+
+### D-20 Misma referencia en cada reenvío; el timeout nunca revierte
+- RIPI responde 409 con el resultado original ante una referencia repetida, así que reenviar es seguro. Por eso no se usa `GET /ordenes/{ref}` (da 404 hasta 15 s).
+- 201 y 409 son definitivos; 5xx, timeout o cuerpo inválido consumen reintentos.
+
+### D-21 Resiliencia
+- Timeout de 10 s, hasta 5 reintentos con backoff exponencial (base 2 s); agotados, queda EN_PROCESO (`AGOTADA`) para revisión manual.
+- Circuit breaker Resilience4j; 503 o circuito abierto es reintentable y no consume reintentos.
+
+### D-22 Reverso
+- Si RIPI rechaza: se devuelven valor y GMF (movimientos CREDITO/REVERSO), se restaura saldo y acumulado gravable, la transferencia pasa a REVERSADA.
+
+### D-23 Mock solo en pruebas
+- MockWebServer en pruebas (contrato e integración). `bootRun` apunta a `RIPI_BASE_URL` (por defecto `localhost:9090`, sin RIPI): las órdenes externas agotan reintentos.
+- El documento se descifra solo al armar la orden, va por HTTPS y nunca se registra.
+
 ## Lo que dejé fuera y por qué
+- Parte 3 (INCIDENTE.md, RIESGOS.md, GUIA-EXTENSION.md y medición de carga) no se alcanzó por tiempo.
+- Reintentos agotados no tienen reproceso automático ni alerta.
 - Mock de RIPI, reintentos, circuit breaker, trazabilidad y prueba de contrato: Parte 2.
 - INCIDENTE.md, RIESGOS.md, GUIA-EXTENSION.md y la medición de rendimiento: Parte 3.
 - Rotación de claves/JWT, KMS, rate limit, auditoría y exportes asíncronos: fuera del alcance de la Parte 1.

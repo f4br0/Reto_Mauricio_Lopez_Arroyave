@@ -66,6 +66,14 @@ public final class Constantes {
         }
     }
 
+    /** Contrato con RIPI. */
+    public static final class Ripi {
+        public static final String PATH_ORDENES = "/ordenes";
+
+        private Ripi() {
+        }
+    }
+
     /** Cifrado AES-GCM de documentos. */
     public static final class Cifrado {
         public static final String ALGORITMO_CLAVE = "AES";
